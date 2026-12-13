@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shorts Autopilot</title>
+<style>
+:root{--bg:#0b1220;--card:#121a2b;--line:#23304a;--txt:#e8eefc;--mut:#93a3c4;--mint:#6ee7b7;--bad:#fb7185;--warn:#fbbf24}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:16px 14px 80px}
+h1{font-size:22px;margin:8px 0 2px}
+h2{font-size:16px;margin:0 0 10px;display:flex;align-items:center;gap:10px}
+.sub{color:var(--mut);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+.num{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--mint);color:#05241a;font-weight:800}
+label{display:block;color:var(--mut);font-size:13px;margin:10px 0 4px}
+input,select,textarea{width:100%;background:#0d1526;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:9px;font:inherit}
+textarea{min-height:64px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:560px){.row{grid-template-columns:1fr}}
+button{background:var(--mint);color:#05241a;border:0;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer}
+button.ghost{background:transparent;color:var(--txt);border:1px solid var(--line)}
+button.bad{background:transparent;color:var(--bad);border:1px solid var(--bad)}
+button:disabled{opacity:.5;cursor:wait}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;border:1px solid var(--line);color:var(--mut)}
+.ok{color:var(--mint);border-color:var(--mint)}.ko{color:var(--bad);border-color:var(--bad)}.wn{color:var(--warn);border-color:var(--warn)}
+.item{border-top:1px solid var(--line);padding:10px 0}
+.item:first-child{border-top:0}
+.small{font-size:13px;color:var(--mut)}
+.chk{display:flex;gap:8px;align-items:center;color:var(--txt);margin:8px 0}
+.chk input{width:auto}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#0d1526;border:1px solid var(--mint);padding:10px 14px;border-radius:10px;display:none;max-width:90vw}
+</style>
+</head>
+<body>
+<main>
+  <h1>Shorts Autopilot <span id="modeBadge" class="pill"></span></h1>
+  <p class="sub">Une vidéo IA par jour → YouTube + TikTok via Blotato → réponses aux commentaires YouTube.</p>
+
+  <section class="card">
+    <h2><span class="num">1</span> Il se branche — clés</h2>
+    <div id="keys" class="bar" style="margin-top:0"></div>
+    <div class="row">
+      <div><label>Clé API Blotato</label><input id="kBlotato" type="password" autocomplete="off" placeholder="laisser vide = inchangée"></div>
+      <div><label>Clé API Anthropic (Claude)</label><input id="kAnthropic" type="password" autocomplete="off" placeholder="laisser vide = inchangée"></div>
+    </div>
+    <div class="bar"><button class="ghost" id="saveKeys">Enregistrer les clés</button><button id="autoOn">Activer l'automatisation</button><button class="ghost" id="autoOff">Désactiver</button></div>
+    <p class="small">Les clés sont stockées côté Google (propriétés du script), jamais renvoyées à cette page. L'automatisation = un déclencheur toutes les 5 min qui lance la vidéo du jour, publie, et traite les commentaires.</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">2</span> Il se connecte — tes réseaux</h2>
+    <div class="bar" style="margin-top:0"><button class="ghost" id="loadAcc">Charger mes comptes Blotato</button></div>
+    <div class="row">
+      <div><label>Compte YouTube</label><select id="ytAcc"><option value="">— non choisi —</option></select>
+        <label class="chk"><input type="checkbox" id="ytOn"> Publier sur YouTube</label></div>
+      <div><label>Compte TikTok</label><select id="ttAcc"><option value="">— non choisi —</option></select>
+        <label class="chk"><input type="checkbox" id="ttOn"> Publier sur TikTok</label></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">3</span> Il programme — ta demande</h2>
+    <label>Niche / thème de la chaîne</label><input id="niche">
+    <div class="row"><div><label>Langue de la narration</label><input id="language"></div><div><label>Ton</label><input id="tone"></div></div>
+    <div class="row"><div><label>Génération à (heure locale)</label><input id="generateTime" type="time"></div><div><label>Publication à</label><input id="publishTime" type="time"></div></div>
+    <div class="row"><div><label>Fuseau horaire</label><input id="timezone"></div><div><label>Voix</label><select id="voice"></select></div></div>
+    <label>Mode</label>
+    <select id="mode"><option value="test">Test — écrit le script seulement (0 crédit, rien n'est publié)</option><option value="live">Live — génère la vidéo et publie</option></select>
+  </section>
+
+  <section class="card">
+    <h2>💬 Il répond — commentaires YouTube</h2>
+    <label class="chk"><input type="checkbox" id="cOn"> Répondre aux commentaires</label>
+    <div class="row"><div><label>Mode</label><select id="cMode"><option value="review">Brouillons à valider (recommandé au début)</option><option value="auto">Automatique (envoi direct)</option></select></div>
+      <div><label>Vérifier toutes les (min)</label><input id="cEvery" type="number" min="5"></div></div>
+    <div class="row"><div><label>Max de réponses par passage</label><input id="cMax" type="number" min="1" max="50"></div><div><label>Ignorer les commentaires plus vieux que (jours)</label><input id="cAge" type="number" min="1"></div></div>
+    <label>Personnalité des réponses</label><textarea id="persona"></textarea>
+    <p class="small">TikTok : non géré (aucune API de réponse accessible via Blotato ou l'API de publication TikTok).</p>
+  </section>
+
+  <div class="bar">
+    <button id="save">Enregistrer</button>
+    <button class="ghost" id="runTest">Tester : générer un script</button>
+    <button class="ghost" id="runLive">Lancer une vidéo maintenant (live)</button>
+    <button class="ghost" id="runComments">Vérifier les commentaires</button>
+  </div>
+
+  <section class="card"><h2>📝 Réponses à valider</h2><div id="cnote" class="small"></div><div id="drafts" class="small">Aucune.</div></section>
+  <section class="card"><h2>🎬 Historique</h2><div id="runs" class="small">Aucune exécution.</div></section>
+  <section class="card"><h2>✅ Dernières réponses envoyées</h2><div id="replied" class="small">Aucune.</div></section>
+</main>
+<div id="toast"></div>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let S = null, accounts = [], dirty = false;
+
+function gs(fn, ...args) {
+  return new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler((e) => rej(new Error((e && e.message) || String(e))))[fn](...args));
+}
+function toast(m) { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => (t.style.display = 'none'), 4500); }
+const pill = (txt, cls) => `<span class="pill ${cls}">${esc(txt)}</span>`;
+
+function fillAccounts() {
+  for (const [sel, plat, key] of [['#ytAcc', 'youtube', 'youtube'], ['#ttAcc', 'tiktok', 'tiktok']]) {
+    const cur = S.config.platforms[key].accountId;
+    const list = accounts.filter((a) => a.platform === plat);
+    if (cur && !list.some((a) => a.id === cur)) list.push({ id: cur, name: '(enregistré)', username: '' });
+    $(sel).innerHTML = '<option value="">— non choisi —</option>' + list.map((a) => `<option value="${esc(a.id)}">${esc(a.name || a.username)} ${a.username ? '@' + esc(a.username) : ''} (${esc(a.id)})</option>`).join('');
+    $(sel).value = cur;
+  }
+}
+function fillForm() {
+  const c = S.config;
+  $('#niche').value = c.niche; $('#language').value = c.language; $('#tone').value = c.tone;
+  $('#generateTime').value = c.generateTime; $('#publishTime').value = c.publishTime; $('#timezone').value = c.timezone;
+  $('#mode').value = c.mode;
+  $('#ytOn').checked = c.platforms.youtube.enabled; $('#ttOn').checked = c.platforms.tiktok.enabled;
+  $('#cOn').checked = c.comments.enabled; $('#cMode').value = c.comments.replyMode; $('#cEvery').value = c.comments.checkEveryMinutes;
+  $('#cMax').value = c.comments.maxPerRun; $('#cAge').value = c.comments.maxAgeDays; $('#persona').value = c.comments.persona;
+  fillAccounts();
+}
+function form() {
+  return {
+    mode: $('#mode').value, niche: $('#niche').value, language: $('#language').value, tone: $('#tone').value,
+    generateTime: $('#generateTime').value, publishTime: $('#publishTime').value, timezone: $('#timezone').value,
+    video: { voiceName: $('#voice').value },
+    platforms: { youtube: { enabled: $('#ytOn').checked, accountId: $('#ytAcc').value }, tiktok: { enabled: $('#ttOn').checked, accountId: $('#ttAcc').value } },
+    comments: { enabled: $('#cOn').checked, replyMode: $('#cMode').value, checkEveryMinutes: $('#cEvery').value, maxPerRun: $('#cMax').value, maxAgeDays: $('#cAge').value, persona: $('#persona').value },
+  };
+}
+const stCls = (s) => (['published', 'done'].includes(s) ? 'ok' : ['failed', 'partial'].includes(s) ? 'ko' : 'wn');
+
+function render() {
+  const e = S.env;
+  $('#keys').innerHTML = pill('Blotato ' + (e.blotato ? '✓' : '✗'), e.blotato ? 'ok' : 'ko') + pill('Claude ' + (e.anthropic ? '✓' : '✗'), e.anthropic ? 'ok' : 'ko') +
+    pill('YouTube (service avancé) ' + (e.youtube ? '✓' : '✗'), e.youtube ? 'ok' : 'ko') + pill('Automatisation ' + (e.triggers ? '✓' : '✗'), e.triggers ? 'ok' : 'wn');
+  $('#modeBadge').textContent = S.config.mode === 'live' ? 'LIVE' : 'TEST';
+  $('#modeBadge').className = 'pill ' + (S.config.mode === 'live' ? 'ko' : 'wn');
+  $('#runLive').disabled = $('#runTest').disabled = S.busy;
+
+  $('#drafts').innerHTML = S.drafts.length ? S.drafts.map((d) => `<div class="item"><div><b>${esc(d.author)}</b> sur « ${esc(d.videoTitle)} »</div>
+    <div>💬 ${esc(d.comment)}</div><textarea data-id="${esc(d.id)}">${esc(d.reply)}</textarea>
+    <div class="bar"><button data-act="approve" data-id="${esc(d.id)}">Envoyer</button><button class="bad" data-act="reject" data-id="${esc(d.id)}">Ignorer</button></div></div>`).join('') : 'Aucune.';
+
+  $('#runs').innerHTML = S.runs.length ? S.runs.map((r) => `<div class="item"><div>${pill(r.status, stCls(r.status))} ${pill(r.kind, '')} <b>${esc(r.idea?.title || '…')}</b></div>
+    <div class="small">${esc(new Date(r.startedAt).toLocaleString())} — ${esc(r.step || '')}${r.error ? ' — ' + esc(r.error) : ''}</div>
+    ${(r.posts || []).map((p) => `<div class="small">${esc(p.platform)} : ${pill(p.status, stCls(p.status))} ${p.scheduledTime ? '⏰ ' + esc(new Date(p.scheduledTime).toLocaleString()) : ''} ${p.url ? `<a style="color:var(--mint)" href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">voir</a>` : ''} ${p.error ? esc(p.error) : ''}</div>`).join('')}
+    ${r.idea && r.kind === 'test' ? `<details><summary class="small">Voir le script</summary>${r.idea.scenes.map((s, i) => `<p class="small"><b>${i + 1}.</b> ${esc(s.narration)}<br><i>${esc(s.visual)}</i></p>`).join('')}<p class="small">${esc(r.idea.description)}</p></details>` : ''}
+    ${(r.posts || []).some((p) => p.postSubmissionId) ? `<button class="ghost" data-act="refresh" data-id="${esc(r.id)}">Actualiser les statuts</button>` : ''}</div>`).join('') : 'Aucune exécution.';
+
+  $('#cnote').textContent = S.lastCommentNote ? 'Dernier passage : ' + S.lastCommentNote : '';
+  $('#replied').innerHTML = S.replied.length ? S.replied.map((x) => `<div class="item"><b>${esc(x.author)}</b> : ${esc(x.comment)}<br>↪ ${esc(x.reply)}</div>`).join('') : 'Aucune.';
+}
+
+async function refresh(keepForm = true) {
+  S = await gs('ui_getState');
+  if (!$('#voice').options.length) $('#voice').innerHTML = S.voices.map((x) => `<option>${esc(x)}</option>`).join('');
+  if (!keepForm || !dirty) { fillForm(); $('#voice').value = S.config.video.voiceName; }
+  render();
+}
+document.addEventListener('input', (e) => { if (e.target.closest('.card') && !e.target.dataset.id) dirty = true; });
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  b.disabled = true;
+  try {
+    if (b.id === 'save') { await gs('ui_saveConfig', form()); dirty = false; toast('Enregistré'); await refresh(false); return; }
+    else if (b.id === 'saveKeys') { await gs('ui_saveSecrets', { blotato: $('#kBlotato').value, anthropic: $('#kAnthropic').value }); $('#kBlotato').value = $('#kAnthropic').value = ''; toast('Clés enregistrées'); }
+    else if (b.id === 'autoOn') { await gs('ui_setAutomation', true); toast('Automatisation activée (toutes les 5 min)'); }
+    else if (b.id === 'autoOff') { await gs('ui_setAutomation', false); toast('Automatisation désactivée'); }
+    else if (b.id === 'loadAcc') { accounts = await gs('ui_listAccounts'); fillAccounts(); toast(accounts.length + ' compte(s) chargé(s)'); return; }
+    else if (b.id === 'runTest') { toast('Génération du script…'); await gs('ui_saveConfig', form()); dirty = false; const r = await gs('ui_run', true); toast(r.error ? '⚠️ ' + r.error : 'Script prêt (voir Historique)'); }
+    else if (b.id === 'runLive') {
+      if (!confirm('Générer et PUBLIER une vidéo maintenant sur les plateformes activées ? Cela consomme des crédits Blotato.')) return;
+      toast('Lancement du rendu…'); await gs('ui_saveConfig', form()); dirty = false; const r = await gs('ui_run', false); toast(r.error ? '⚠️ ' + r.error : 'Rendu lancé : publication automatique dans quelques minutes (automatisation requise)');
+    }
+    else if (b.id === 'runComments') { toast('Analyse des commentaires…'); const r = await gs('ui_runComments'); toast(`Commentaires : ${r.checked} examinés, ${r.drafted} brouillons, ${r.sent} envoyés${r.note ? ' — ' + r.note : ''}`); }
+    else if (b.dataset.act === 'approve') { const txt = document.querySelector(`textarea[data-id="${b.dataset.id}"]`).value; await gs('ui_approveDraft', b.dataset.id, txt); toast('Réponse envoyée'); }
+    else if (b.dataset.act === 'reject') { await gs('ui_rejectDraft', b.dataset.id); }
+    else if (b.dataset.act === 'refresh') { await gs('ui_refreshRun', b.dataset.id); }
+    await refresh();
+  } catch (err) { toast('⚠️ ' + err.message); }
+  finally { b.disabled = false; }
+});
+refresh(false).catch((e) => toast('⚠️ ' + e.message)); setInterval(() => refresh().catch(() => {}), 10000);
+</script>
+</body>
+</html>
