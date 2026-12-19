@@ -1,0 +1,821 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-visual">
+<title>Mon Journal</title>
+<meta name="theme-color" content="#17110c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Journal">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+@font-face{font-family:"Monocraft";src:url("Monocraft.ttf") format("truetype");font-display:block}
+
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;color:#fff;background:#17110c}
+body{
+  font-family:"Monocraft",monospace;
+  font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;
+  -webkit-text-size-adjust:100%;touch-action:manipulation;
+  background:radial-gradient(ellipse at 50% 28%,#3b2a1b 0%,#1d150e 55%,#120d09 100%);
+}
+button,input,textarea{font-family:inherit;font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+
+/* ---------- écrans ---------- */
+.screen{position:fixed;inset:0;overflow-y:auto;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center}
+.screen.actif{display:flex}
+.screen.haut{justify-content:flex-start;padding-top:max(24px,env(safe-area-inset-top))}
+.logo{width:128px;height:128px;image-rendering:pixelated;animation:flotte 3s ease-in-out infinite}
+@keyframes flotte{50%{transform:translateY(-8px)}}
+@media (prefers-reduced-motion:reduce){.logo{animation:none}}
+h1{margin:0;font-size:34px;line-height:1.15;font-weight:400;text-shadow:4px 4px 0 #000}
+h2{margin:0;font-size:24px;line-height:1.2;font-weight:400;text-shadow:3px 3px 0 #000}
+.sous{margin:0;font-size:14px;line-height:1.5;color:#c6c6c6;text-shadow:2px 2px 0 #2a2a2a;max-width:300px}
+.lab{font-size:14px;color:#d8d8d8;text-shadow:2px 2px 0 #2a2a2a;margin-bottom:-6px}
+.erreur{min-height:20px;margin:0;font-size:14px;color:#ff6b6b;text-shadow:2px 2px 0 #3a0000;max-width:300px}
+.pied{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:0;right:0;margin:0;font-size:12px;color:#8a7b6a}
+
+/* boutons façon Minecraft (texture du bouton fournie) */
+.btn{flex:none;width:260px;height:53px;padding:0 10px;border:0;border-radius:0;cursor:pointer;
+  background:url("bouton.png") center/100% 100% no-repeat;image-rendering:pixelated;
+  color:#fff;font-size:16px;text-shadow:2px 2px 0 #3f3f3f}
+.btn:hover,.btn:focus-visible{filter:brightness(1.3);color:#ffffa0;outline:none}
+.btn:active{filter:brightness(.85)}
+.btn[disabled]{filter:brightness(.6);cursor:wait}
+.btn.petit{width:200px;height:41px;font-size:14px}
+.btn.mini{width:124px;height:41px;font-size:14px;padding:0 4px}
+.btn.actif{color:#ffffa0}
+.lien{flex:none;background:none;border:0;color:#b8a88f;font-size:14px;cursor:pointer;padding:8px 12px;text-shadow:2px 2px 0 #2a2a2a}
+.lien:hover,.lien:focus-visible{color:#ffffa0;outline:none}
+.rang{display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap}
+
+/* champs façon Minecraft */
+.champ{width:260px;height:48px;padding:0 12px;border:3px solid #a0a0a0;border-radius:0;outline:none;
+  background:#000;color:#fff;font-size:18px;text-align:center}
+.champ:focus{border-color:#fff}
+.champ::placeholder{color:#666}
+.secret{-webkit-text-security:disc;letter-spacing:6px}
+.secret::placeholder{letter-spacing:6px}
+
+/* ---------- livre ---------- */
+#stage{position:fixed;left:50%;top:0;width:360px;height:560px;transform-origin:50% 0;transform:translateX(-50%)}
+#livre{position:absolute;left:0;top:0;width:360px;height:433px;image-rendering:pixelated;display:block}
+#compteur{position:absolute;right:47px;top:29px;margin:0;font-size:16px;line-height:20px;color:#000;text-align:right;white-space:nowrap}
+.texte{position:absolute;left:37px;top:71px;width:276px;height:308px;margin:0;padding:0;border:0;border-radius:0;
+  background:transparent;resize:none;outline:0;overflow:hidden;
+  color:#000;caret-color:#000;caret-shape:underscore;
+  font-size:16px;line-height:22px;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;-webkit-appearance:none;appearance:none}
+#mesure{left:-9999px;visibility:hidden;pointer-events:none}
+.flbtn{position:absolute;top:372px;width:64px;height:44px;padding:0;border:0;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.flbtn[hidden]{display:none}
+.flbtn img{image-rendering:pixelated;pointer-events:none;display:block}
+.flbtn:hover img,.flbtn:focus-visible img{filter:brightness(.88) saturate(1.5)}
+.flbtn:focus-visible{outline:2px solid #000;outline-offset:-2px}
+#prec{left:54px}#suiv{left:234px}
+#actions{position:absolute;left:0;top:443px;width:360px;display:flex;flex-direction:column;align-items:center;gap:6px}
+#actions .rang{gap:0}
+#etat{margin:0;min-height:16px;font-size:12px;color:#b8a88f}
+
+/* écran « livre fermé » */
+#ecran-ferme .logo{animation:none;filter:brightness(.8)}
+
+/* ---------- synchronisation ---------- */
+.pane{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:320px}
+.pane[hidden],.screen [hidden]{display:none!important}
+.etape{margin:0;font-size:14px;line-height:1.45;color:#e6e6e6;text-shadow:2px 2px 0 #2a2a2a;max-width:300px}
+.zone{width:300px;height:78px;padding:8px;border:3px solid #a0a0a0;border-radius:0;outline:none;resize:none;
+  background:#000;color:#bfffbf;font-size:16px;line-height:1.25;word-break:break-all;text-align:left}
+.zone:focus{border-color:#fff}
+.qr{width:250px;height:250px;image-rendering:pixelated;background:#fff;display:block}
+.case{display:flex;gap:10px;align-items:flex-start;text-align:left;font-size:12px;line-height:1.45;color:#b8a88f;max-width:300px}
+.case input{width:20px;height:20px;margin:0;flex:none;accent-color:#ffffa0}
+.sync-etat{min-height:20px;margin:0;font-size:14px;line-height:1.4;color:#ffffa0;text-shadow:2px 2px 0 #2a2a2a;max-width:300px}
+.sync-etat.err{color:#ff6b6b}
+.sync-etat.ok{color:#8aff8a}
+
+#scan{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#000;padding:16px}
+#scan.actif{display:flex}
+#scan video{width:min(92vw,420px);height:min(92vw,420px);object-fit:cover;background:#111;border:3px solid #a0a0a0}
+</style>
+</head>
+<body>
+
+<!-- ACCUEIL -->
+<section class="screen actif" id="ecran-accueil" aria-label="Accueil">
+  <img class="logo" src="livre-item.png" alt="">
+  <h1>Mon Journal</h1>
+  <p class="sous">Un livre rien que pour toi.</p>
+  <button class="btn" id="btn-aller-creer" type="button">Nouveau journal</button>
+  <button class="btn" id="btn-aller-rejoindre" type="button">Rejoindre avec un code</button>
+  <button class="lien" id="btn-aller-relier" type="button">Nouvel appareil ? Relier un appareil</button>
+  <p class="pied">Tes pages sont chiffrées et gardées sur tes appareils.</p>
+</section>
+
+<!-- CRÉER -->
+<section class="screen" id="ecran-creer" aria-label="Nouveau journal">
+  <h2>Nouveau journal</h2>
+  <p class="sous">Choisis ton prénom et ton code à 6 chiffres. Il faudra les deux pour rouvrir ton journal.</p>
+  <label class="lab" for="in-prenom-c">Ton prénom</label>
+  <input class="champ" id="in-prenom-c" type="text" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Prénom">
+  <label class="lab" for="in-code-c">Ton code (6 chiffres)</label>
+  <input class="champ secret" id="in-code-c" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" spellcheck="false" placeholder="000000">
+  <label class="lab" for="in-code-c2">Retape ton code</label>
+  <input class="champ secret" id="in-code-c2" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" spellcheck="false" placeholder="000000">
+  <p class="erreur" id="err-creer" role="alert"></p>
+  <button class="btn" id="btn-creer" type="button">Créer mon livre</button>
+  <button class="lien" data-retour type="button">‹ Retour</button>
+</section>
+
+<!-- REJOINDRE -->
+<section class="screen" id="ecran-rejoindre" aria-label="Rejoindre avec un code">
+  <h2>Rejoindre</h2>
+  <label class="lab" for="in-prenom-r">Ton prénom</label>
+  <input class="champ" id="in-prenom-r" type="text" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Prénom">
+  <label class="lab" for="in-code-r">Ton code (6 chiffres)</label>
+  <input class="champ secret" id="in-code-r" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" spellcheck="false" placeholder="000000">
+  <p class="erreur" id="err-rejoindre" role="alert"></p>
+  <button class="btn" id="btn-rejoindre" type="button">Ouvrir</button>
+  <button class="lien" data-retour type="button">‹ Retour</button>
+</section>
+
+<!-- LIVRE -->
+<section class="screen" id="ecran-livre" aria-label="Journal" style="padding:0">
+  <div id="stage">
+    <img id="livre" src="livre.png" alt="" draggable="false">
+    <p id="compteur">Page 1 sur 1</p>
+    <textarea id="texte" class="texte" aria-label="Page du journal" spellcheck="false" autocomplete="off"></textarea>
+    <textarea id="mesure" class="texte" tabindex="-1" aria-hidden="true"></textarea>
+    <button class="flbtn" id="prec" type="button" aria-label="Page précédente"><img src="fleche-g.png" width="48" height="28" alt=""></button>
+    <button class="flbtn" id="suiv" type="button" aria-label="Page suivante"><img src="fleche-d.png" width="47" height="28" alt=""></button>
+    <div id="actions">
+      <button class="btn" id="btn-termine" type="button">Terminé</button>
+      <div class="rang">
+        <button class="lien" id="btn-export" type="button">Copie .txt</button>
+        <button class="lien" id="btn-sync" type="button">Relier un appareil</button>
+      </div>
+      <p id="etat" aria-live="polite"></p>
+    </div>
+  </div>
+</section>
+
+<!-- LIVRE FERMÉ -->
+<section class="screen" id="ecran-ferme" aria-label="Journal fermé">
+  <img class="logo" src="livre-item.png" alt="">
+  <h2>Journal enregistré</h2>
+  <p class="sous" id="ferme-msg">À bientôt !</p>
+  <p class="sous">Tu peux maintenant quitter l'application.</p>
+  <button class="btn" id="btn-rouvrir" type="button">Rouvrir un journal</button>
+</section>
+
+<!-- RELIER UN APPAREIL -->
+<section class="screen haut" id="ecran-sync" aria-label="Relier un appareil">
+  <h2>Relier un appareil</h2>
+
+  <div class="pane" id="sync-ident" hidden>
+    <p class="sous">Entre le prénom et le code de ton journal. Ce sont les mêmes que sur l'autre appareil.</p>
+    <input class="champ" id="in-prenom-s" type="text" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Prénom" aria-label="Ton prénom">
+    <input class="champ secret" id="in-code-s" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" spellcheck="false" placeholder="000000" aria-label="Ton code à 6 chiffres">
+    <p class="erreur" id="err-sync" role="alert"></p>
+    <button class="btn" id="sy-continuer" type="button">Continuer</button>
+  </div>
+
+  <div class="pane" id="sync-main" hidden>
+    <p class="sous">Les deux appareils doivent avoir le même prénom et le même code. Tes pages sont fusionnées, rien n'est effacé.</p>
+    <div class="rang">
+      <button class="btn mini actif" id="tab-direct" type="button">Direct</button>
+      <button class="btn mini" id="tab-fichier" type="button">Fichier</button>
+    </div>
+
+    <!-- DIRECT : WebRTC, sans serveur -->
+    <div class="pane" id="pane-direct">
+      <p class="etape">Les deux appareils doivent être allumés, avec l'app ouverte, en même temps. Le plus simple : même Wi-Fi.</p>
+      <button class="btn" id="d-inviter" type="button">1er appareil : créer l'invitation</button>
+      <button class="btn" id="d-recevoir" type="button">2e appareil : j'ai une invitation</button>
+
+      <div class="pane" id="d-offre" hidden>
+        <p class="etape">① Donne ce code à l'autre appareil (copie-le, ou fais-lui scanner le QR) :</p>
+        <canvas class="qr" id="qr-offre" width="250" height="250" aria-label="QR code de l'invitation"></canvas>
+        <textarea class="zone" id="t-offre" readonly aria-label="Code d'invitation"></textarea>
+        <button class="btn petit" id="c-offre" type="button">Copier le code</button>
+        <p class="etape">② Quand il t'a donné sa réponse, colle-la ici :</p>
+        <textarea class="zone" id="t-rep" placeholder="Code de réponse" aria-label="Code de réponse" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+        <div class="rang">
+          <button class="btn mini" id="s-rep" type="button">Scanner</button>
+          <button class="btn mini" id="d-connecter" type="button">Connecter</button>
+        </div>
+      </div>
+
+      <div class="pane" id="d-reponse" hidden>
+        <p class="etape">① Colle l'invitation reçue du 1er appareil (ou scanne son QR) :</p>
+        <textarea class="zone" id="t-inv" placeholder="Code d'invitation" aria-label="Code d'invitation reçu" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+        <div class="rang">
+          <button class="btn mini" id="s-inv" type="button">Scanner</button>
+          <button class="btn mini" id="d-continuer" type="button">Continuer</button>
+        </div>
+        <div class="pane" id="d-rep-code" hidden>
+          <p class="etape">② Donne ce code de réponse au 1er appareil. La connexion se fait toute seule.</p>
+          <canvas class="qr" id="qr-rep" width="250" height="250" aria-label="QR code de la réponse"></canvas>
+          <textarea class="zone" id="t-repcode" readonly aria-label="Code de réponse"></textarea>
+          <button class="btn petit" id="c-rep" type="button">Copier le code</button>
+        </div>
+      </div>
+
+      <label class="case"><input type="checkbox" id="stun"><span>Les appareils sont sur des Wi-Fi différents (ou en 4G) : coche cette case sur les deux. Un serveur public (STUN) aide à trouver l'adresse, tes pages n'y passent pas.</span></label>
+    </div>
+
+    <!-- FICHIER : sans aucune connexion -->
+    <div class="pane" id="pane-fichier" hidden>
+      <p class="etape">Sans connexion : tu enregistres un fichier chiffré sur un appareil, puis tu l'ouvres sur l'autre (AirDrop, messagerie, e-mail à toi-même…).</p>
+      <button class="btn" id="f-export" type="button">Enregistrer un fichier</button>
+      <button class="btn" id="f-import" type="button">Ouvrir un fichier</button>
+      <input type="file" id="f-input" hidden>
+    </div>
+
+    <p class="sync-etat" id="sync-etat" role="status" aria-live="polite"></p>
+    <button class="btn" id="sy-ouvrir" type="button" hidden>Ouvrir mon livre</button>
+  </div>
+
+  <button class="lien" id="sync-fermer" type="button">‹ Retour</button>
+</section>
+
+<!-- SCANNER UN QR CODE -->
+<div id="scan" role="dialog" aria-label="Scanner un QR code">
+  <p class="etape" id="scan-msg">Place le QR code dans le carré.</p>
+  <video id="scan-video" playsinline muted></video>
+  <button class="btn petit" id="scan-annuler" type="button">Annuler</button>
+</div>
+
+<script src="qrcode.min.js"></script>
+<script src="jsqr.min.js"></script>
+<script>
+"use strict";
+(() => {
+  const $ = s => document.querySelector(s);
+  const MAX_PAGES = 100;           // comme le livre et la plume de Minecraft
+  const PBKDF2_ITER = 150000;
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  const ecrans = ["accueil", "creer", "rejoindre", "livre", "ferme", "sync"];
+  const ta = $("#texte"), mes = $("#mesure"), stage = $("#stage");
+
+  /* ---------- état de la session (rien n'est gardé après « Terminé ») ---------- */
+  let S = null;                    // {id, key, name, pages[], cur}
+  let SY = null;                   // session de synchronisation {W, ctx, pc, dc, done, ...}
+  let hiddenAt = 0, saveTimer = 0, chain = Promise.resolve();
+
+  function show(nom) {
+    ecrans.forEach(n => $("#ecran-" + n).classList.toggle("actif", n === nom));
+    document.querySelectorAll(".erreur").forEach(e => e.textContent = "");
+    if (nom === "livre") fit(true);
+  }
+
+  /* ---------- outils ---------- */
+  const normName = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const hex = u8 => [...u8].map(x => x.toString(16).padStart(2, "0")).join("");
+  const b64 = buf => { const u = new Uint8Array(buf); let s = ""; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
+  const unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+  const b64u = u8 => b64(u8).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const unb64u = t => unb64(t.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - t.length % 4) % 4));
+  const cryptoOk = () => !!(window.crypto && crypto.subtle);
+  const storeKey = id => "mj1:" + id;
+
+  /* ---------- pages : chacune a un identifiant et une « version » pour pouvoir fusionner ---------- */
+  const devId = (() => {
+    let d = null;
+    try { d = localStorage.getItem("mj-dev"); } catch {}
+    if (!d) { d = hex(crypto.getRandomValues(new Uint8Array(2))); try { localStorage.setItem("mj-dev", d); } catch {} }
+    return d;
+  })();
+  const stamp = () => String(Date.now()).padStart(14, "0") + "-" + devId;
+  const newId = () => hex(crypto.getRandomValues(new Uint8Array(4)));
+  const mkPage = (x = "") => ({ i: newId(), x, t: stamp(), h: [], s: false });
+  // s = la version actuelle a déjà été échangée avec un autre appareil ; h = versions d'avant, déjà échangées
+  function touch(p, text) {
+    if (p.x === text) return;
+    if (p.s) { p.h.push(p.t); if (p.h.length > 50) p.h.shift(); p.s = false; }
+    p.t = stamp(); p.x = text;
+  }
+  function normPages(arr) {
+    let out = [];
+    if (Array.isArray(arr)) out = arr.map((p, k) => typeof p === "string"
+      ? { i: "L" + k, x: p, t: "00000000000000-0000", h: [], s: false }     // ancien format
+      : { i: String(p.i), x: String(p.x || ""), t: String(p.t), h: Array.isArray(p.h) ? p.h.map(String) : [], s: !!p.s });
+    return out.length ? out : [mkPage("")];
+  }
+  function trimmed(pages) {
+    const p = pages.slice();
+    while (p.length > 1 && /^\s*$/.test(p[p.length - 1].x)) p.pop();
+    return p;
+  }
+
+  // Fusion de deux exemplaires du journal (mêmes résultats quel que soit l'appareil qui calcule)
+  const uni = (...ls) => [...new Set(ls.flat())].sort().slice(-50);
+  const maxT = ps => ps.reduce((m, p) => p.t > m ? p.t : m, "");
+  const sig = ps => JSON.stringify(ps.map(p => [p.i, p.x, p.t]));
+  function mergePages(A, B) {
+    const mA = new Map(A.map(p => [p.i, p])), mB = new Map(B.map(p => [p.i, p]));
+    const out = new Map(), extra = new Map();
+    for (const id of new Set([...mA.keys(), ...mB.keys()])) {
+      const a = mA.get(id), b = mB.get(id);
+      if (!a || !b) { const p = a || b; out.set(id, { ...p, h: p.h.slice() }); continue; }
+      if (a.t === b.t && a.x === b.x) { out.set(id, { ...a, h: uni(a.h, b.h) }); continue; }
+      if (a.t !== b.t && b.h.includes(a.t)) { out.set(id, { ...b, h: uni(a.h, b.h) }); continue; }   // b descend de a
+      if (a.t !== b.t && a.h.includes(b.t)) { out.set(id, { ...a, h: uni(a.h, b.h) }); continue; }   // a descend de b
+      // modifiée des deux côtés : la plus récente reste, l'autre version est gardée sur une page à côté
+      const aWins = a.t > b.t || (a.t === b.t && a.x > b.x), w = aWins ? a : b, l = aWins ? b : a;
+      out.set(id, { ...w, h: uni(w.h, l.h, [l.t]) });
+      const cid = id + "~" + l.t;
+      if (l.x.trim() && l.x !== w.x && !mA.has(cid) && !mB.has(cid)) extra.set(cid, { after: id, p: { i: cid, x: l.x, t: l.t, h: [], s: true } });
+    }
+    const aBase = maxT(A) > maxT(B) || (maxT(A) === maxT(B) && sig(A) >= sig(B));
+    const base = aBase ? A : B, other = aBase ? B : A;
+    const order = base.map(p => p.i);
+    for (let k = 0; k < other.length; k++) {
+      const id = other[k].i; if (order.includes(id)) continue;
+      let j = k - 1; while (j >= 0 && !order.includes(other[j].i)) j--;
+      order.splice(j >= 0 ? order.indexOf(other[j].i) + 1 : 0, 0, id);
+    }
+    for (const [cid, e] of extra) { order.splice(order.indexOf(e.after) + 1, 0, cid); out.set(cid, e.p); }
+    return order.map(id => out.get(id)).filter(Boolean);
+  }
+
+  /* ---------- chiffrement et stockage ---------- */
+  async function derive(name, code) {
+    const norm = normName(name);
+    const base = await crypto.subtle.importKey("raw", enc.encode(norm + "\u0000" + code), "PBKDF2", false, ["deriveBits"]);
+    const bits = new Uint8Array(await crypto.subtle.deriveBits(
+      { name: "PBKDF2", hash: "SHA-256", iterations: PBKDF2_ITER, salt: enc.encode("mon-journal-v1|" + norm) }, base, 512));
+    const key = await crypto.subtle.importKey("raw", bits.slice(32), "AES-GCM", false, ["encrypt", "decrypt"]);
+    return { id: hex(bits.slice(0, 32)), key };          // 1re moitié = identifiant, 2e moitié = clé
+  }
+  async function sealState(st) {
+    const snap = JSON.stringify({ n: st.name, pages: trimmed(st.pages), cur: st.cur || 0 });
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, st.key, enc.encode(snap));
+    return { iv: b64(iv), ct: b64(ct) };
+  }
+  async function unseal(rec, key) {
+    const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(rec.iv) }, key, unb64(rec.ct));
+    return JSON.parse(dec.decode(pt));
+  }
+  async function writeNow(st) {
+    if (!st) return;
+    const r = await sealState(st);
+    localStorage.setItem(storeKey(st.id), JSON.stringify({ v: 1, iv: r.iv, ct: r.ct, t: Date.now() }));
+  }
+  // écritures sérialisées : le dernier état connu gagne toujours
+  function persist(st) { chain = chain.then(() => writeNow(st)).then(() => true, () => false); return chain; }
+  function flush() {
+    clearTimeout(saveTimer);
+    return persist(S).then(ok => { setEtat(ok ? "Enregistré ✔" : "Non enregistré !"); return ok; });
+  }
+  function saveSoon() { setEtat("…"); clearTimeout(saveTimer); saveTimer = setTimeout(flush, 500); }
+  function setEtat(t) { $("#etat").textContent = t; }
+
+  async function loadRecord(id, key, name) {
+    const raw = localStorage.getItem(storeKey(id));
+    if (!raw) return null;
+    try {
+      const o = JSON.parse(raw);
+      const d = await unseal(o, key);
+      const pages = normPages(d.pages);
+      return { id, key, name: d.n || name, pages, cur: Math.min(Math.max(+d.cur || 0, 0), pages.length - 1) };
+    } catch { return null; }
+  }
+  async function openJournal(name, code) {
+    const { id, key } = await derive(name, code);
+    return loadRecord(id, key, name);
+  }
+
+  /* ---------- mise à l'échelle (le livre est dessiné en 360 px puis agrandi) ---------- */
+  const STAGE_H = 560; let lastW = 0;
+  function fit(force) {
+    const w = innerWidth, h = innerHeight;
+    if (!force && w === lastW) return;          // ignore le clavier virtuel (hauteur seule)
+    lastW = w;
+    const s = Math.min(w / 360, h / STAGE_H, 2.2);
+    stage.style.transform = "translateX(-50%) scale(" + s + ")";
+    stage.style.top = Math.max(0, (h - STAGE_H * s) / 2) + "px";
+  }
+  addEventListener("resize", () => fit());
+  addEventListener("orientationchange", () => setTimeout(() => fit(true), 250));
+
+  /* ---------- le livre ---------- */
+  const fits = t => { mes.value = t; return mes.scrollHeight <= mes.clientHeight + 1; };
+
+  // découpe un texte trop long en plusieurs pages (à la fin d'un mot si possible)
+  function splitText(text) {
+    const segs = []; let start = 0;
+    while (segs.length < 300) {
+      const rest = text.slice(start);
+      if (fits(rest)) { segs.push({ s: start, e: text.length, skip: 0 }); break; }
+      let lo = 1, hi = rest.length - 1;
+      while (lo < hi) { const m = (lo + hi + 1) >> 1; if (fits(rest.slice(0, m))) lo = m; else hi = m - 1; }
+      let cut = lo;
+      if (!(/\s/.test(rest[cut]) || /\s/.test(rest[cut - 1]))) {
+        const ws = Math.max(rest.lastIndexOf(" ", cut - 1), rest.lastIndexOf("\n", cut - 1));
+        if (ws > 0) cut = ws + 1;
+      }
+      const skip = rest[cut] === "\n" ? 1 : 0;        // « Entrée » en bas de page : on repart en haut de la suivante
+      segs.push({ s: start, e: start + cut, skip });
+      start += cut + skip;
+    }
+    return segs;
+  }
+
+  function render(caret) {
+    ta.value = S.pages[S.cur].x;
+    $("#compteur").textContent = "Page " + (S.cur + 1) + " sur " + S.pages.length;
+    $("#prec").hidden = S.cur === 0;
+    $("#suiv").hidden = S.cur >= MAX_PAGES - 1;
+    if (caret != null) { ta.focus(); ta.setSelectionRange(caret, caret); }
+  }
+  const commit = () => { if (S) touch(S.pages[S.cur], ta.value); };
+
+  function onInput(e) {
+    if (!S || (e && e.isComposing)) return;
+    const text = ta.value, caret = ta.selectionStart;
+    if (fits(text)) { touch(S.pages[S.cur], text); saveSoon(); return; }
+    let segs = splitText(text);
+    const room = 1 + (MAX_PAGES - S.pages.length);
+    const cutOff = segs.length > room;
+    if (cutOff) segs = segs.slice(0, room);
+    const parts = segs.map(g => text.slice(g.s, g.e));
+    touch(S.pages[S.cur], parts[0]);
+    S.pages.splice(S.cur + 1, 0, ...parts.slice(1).map(x => mkPage(x)));
+    let target = S.cur, pos = parts[parts.length - 1].length;
+    for (let i = 0; i < segs.length; i++) {
+      const g = segs[i];
+      if (caret <= g.e) { target = S.cur + i; pos = caret - g.s; break; }
+      if (g.skip && caret === g.e + 1 && i + 1 < segs.length) { target = S.cur + i + 1; pos = 0; break; }
+      if (i === segs.length - 1) { target = S.cur + i; pos = parts[i].length; }
+    }
+    S.cur = target; render(pos); saveSoon();
+    if (cutOff) setEtat("Le livre est plein (100 pages)");
+  }
+  ta.addEventListener("input", onInput);
+  ta.addEventListener("compositionend", () => onInput());
+
+  function go(n) {
+    commit();
+    if (n < 0) return;
+    if (n >= S.pages.length) { if (S.pages.length >= MAX_PAGES) return; S.pages.push(mkPage("")); }
+    S.cur = n; render(); saveSoon();
+    if (matchMedia("(pointer:fine)").matches) ta.focus();
+  }
+  $("#prec").addEventListener("click", () => go(S.cur - 1));
+  $("#suiv").addEventListener("click", () => go(S.cur + 1));
+
+  async function openBook(sess) {
+    S = sess; show("livre");
+    await document.fonts.load('16px "Monocraft"');
+    render(); setEtat("");
+    if (matchMedia("(pointer:fine)").matches) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+    navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {});
+  }
+
+  /* « Terminé » : enregistre, efface la session de la mémoire et referme le livre */
+  async function closeBook(versEcran) {
+    if (!S) return;
+    commit();
+    S.pages = trimmed(S.pages); S.cur = Math.min(S.cur, S.pages.length - 1);
+    if (!(await flush())) { setEtat("Non enregistré ! Fais une copie .txt"); return; }   // on ne ferme jamais sans avoir sauvegardé
+    const nom = S.name;
+    endSync();
+    S = null; ta.value = ""; mes.value = "";
+    $("#ferme-msg").textContent = "À bientôt, " + nom + " !";
+    show(versEcran);
+    if (versEcran === "ferme") setTimeout(() => { try { window.close(); } catch {} }, 400);
+  }
+  $("#btn-termine").addEventListener("click", () => closeBook("ferme"));
+  $("#btn-rouvrir").addEventListener("click", () => show("accueil"));
+
+  /* export texte lisible */
+  $("#btn-export").addEventListener("click", () => {
+    commit();
+    const p = trimmed(S.pages);
+    const txt = "Journal de " + S.name + "\n\n" + p.map((t, i) => "— Page " + (i + 1) + " —\n\n" + t.x).join("\n\n\n") + "\n";
+    download(new Blob([txt], { type: "text/plain;charset=utf-8" }), "journal-" + (normName(S.name).replace(/ /g, "-") || "livre") + ".txt");
+  });
+  function download(blob, nom) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = nom;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+
+  /* sauvegarde + verrouillage quand l'app passe en arrière-plan */
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { hiddenAt = Date.now(); if (S) { commit(); flush(); } }
+    else if (S && hiddenAt && Date.now() - hiddenAt > (SY ? 300000 : 60000)) closeBook("accueil");
+  });
+  addEventListener("pagehide", () => { if (S) { commit(); flush(); } });
+
+  /* =====================================================================
+     RELIER UN APPAREIL — sans serveur à toi
+       • Direct : WebRTC, échange manuel des codes (texte ou QR)
+       • Fichier : sauvegarde chiffrée à ouvrir sur l'autre appareil
+     ===================================================================== */
+  const setSync = (t, cls) => { const e = $("#sync-etat"); e.textContent = t || ""; e.className = "sync-etat" + (cls ? " " + cls : ""); };
+
+  function endSync() {
+    if (SY) { clearTimeout(SY.to); try { SY.dc && SY.dc.close(); } catch {} try { SY.pc && SY.pc.close(); } catch {} }
+    SY = null; stopScan();
+  }
+  function resetDirect() {
+    if (SY) { clearTimeout(SY.to); try { SY.dc && SY.dc.close(); } catch {} try { SY.pc && SY.pc.close(); } catch {} SY.pc = SY.dc = null; SY.done = false; SY.buf = {}; }
+    ["#d-offre", "#d-reponse", "#d-rep-code"].forEach(s => $(s).hidden = true);
+    ["#t-offre", "#t-rep", "#t-inv", "#t-repcode"].forEach(s => $(s).value = "");
+    setSync("");
+  }
+  function openSync(ctx) {
+    SY = { W: ctx === "book" ? S : null, ctx, pc: null, dc: null, done: false, buf: {}, to: 0 };
+    resetDirect();
+    $("#sy-ouvrir").hidden = true;
+    $("#sync-ident").hidden = ctx === "book";
+    $("#sync-main").hidden = ctx !== "book";
+    $("#in-prenom-s").value = ""; $("#in-code-s").value = "";
+    tab("direct");
+    show("sync");
+    if (ctx !== "book") $("#in-prenom-s").focus();
+  }
+  function tab(n) {
+    $("#pane-direct").hidden = n !== "direct"; $("#pane-fichier").hidden = n !== "fichier";
+    $("#tab-direct").classList.toggle("actif", n === "direct"); $("#tab-fichier").classList.toggle("actif", n === "fichier");
+  }
+  $("#tab-direct").addEventListener("click", () => tab("direct"));
+  $("#tab-fichier").addEventListener("click", () => tab("fichier"));
+
+  $("#btn-sync").addEventListener("click", async () => {
+    commit(); await flush();
+    openSync("book");
+  });
+  $("#btn-aller-relier").addEventListener("click", () => openSync("accueil"));
+  $("#sync-fermer").addEventListener("click", () => {
+    const ctx = SY && SY.ctx; endSync();
+    if (ctx === "book" && S) { render(); show("livre"); } else show("accueil");
+  });
+  $("#in-code-s").addEventListener("input", e => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 6); });
+
+  // nouvel appareil : on identifie le journal par prénom + code
+  $("#sy-continuer").addEventListener("click", async () => {
+    const err = $("#err-sync"), btn = $("#sy-continuer");
+    const name = $("#in-prenom-s").value.trim(), code = $("#in-code-s").value;
+    err.textContent = "";
+    if (!normName(name) || code.length !== 6) { err.textContent = "Il faut ton prénom et un code à 6 chiffres."; return; }
+    if (!cryptoOk()) { err.textContent = "Ouvre l'app en https (GitHub Pages)."; return; }
+    busy(btn, true, "Un instant…");
+    try {
+      const { id, key } = await derive(name, code);
+      SY.W = (await loadRecord(id, key, name)) || { id, key, name, pages: [], cur: 0 };
+      $("#sync-ident").hidden = true; $("#sync-main").hidden = false; setSync("");
+    } finally { busy(btn, false); }
+  });
+
+  /* --- échange des pages (identique en Direct et en Fichier) --- */
+  async function onRec(m) {
+    const W = SY && SY.W; if (!W) return;
+    if (m.id !== W.id) { setSync("Ce n'est pas le même journal : le prénom ou le code est différent sur l'autre appareil.", "err"); return; }
+    let remote;
+    try { remote = await unseal(m, W.key); } catch { setSync("Impossible de lire les pages de l'autre appareil.", "err"); return; }
+    const curId = W.pages[W.cur || 0] && W.pages[W.cur || 0].i;
+    W.pages = mergePages(W.pages, normPages(remote.pages));
+    W.pages.forEach(p => p.s = true);
+    const k = W.pages.findIndex(p => p.i === curId);
+    W.cur = k >= 0 ? k : Math.min(W.cur || 0, W.pages.length - 1);
+    if (!(await persist(W))) { setSync("Fusion faite, mais impossible d'enregistrer sur cet appareil.", "err"); return; }
+    SY.done = true; clearTimeout(SY.to);
+    setSync("Synchronisé ✔ — " + trimmed(W.pages).length + " page(s) dans ton journal.", "ok");
+    if (SY.ctx !== "book") $("#sy-ouvrir").hidden = false;
+  }
+  $("#sy-ouvrir").addEventListener("click", () => { const W = SY.W; endSync(); openBook(W); });
+
+  /* --- Fichier chiffré --- */
+  $("#f-export").addEventListener("click", async () => {
+    const W = SY.W; if (!W) return;
+    if (W === S) commit();
+    W.pages.forEach(p => p.s = true);
+    const r = await sealState(W);
+    download(new Blob([JSON.stringify({ app: "mon-journal", v: 1, id: W.id, iv: r.iv, ct: r.ct })], { type: "application/json" }),
+      "journal-chiffre-" + (normName(W.name).replace(/ /g, "-") || "livre") + ".json");
+    setSync("Fichier enregistré. Ouvre-le sur l'autre appareil avec « Ouvrir un fichier ».", "ok");
+  });
+  $("#f-import").addEventListener("click", () => $("#f-input").click());
+  $("#f-input").addEventListener("change", async e => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    let m; try { m = JSON.parse(await f.text()); } catch {}
+    if (!m || m.app !== "mon-journal" || !m.id || !m.iv || !m.ct) { setSync("Ce fichier n'est pas une sauvegarde de Mon Journal.", "err"); return; }
+    await onRec(m);
+  });
+
+  /* --- Direct (WebRTC) : les codes d'invitation et de réponse sont échangés à la main --- */
+  async function pack(obj) {
+    let data = enc.encode(JSON.stringify(obj)), mode = "r";
+    if (typeof CompressionStream === "function") {
+      data = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer());
+      mode = "z";
+    }
+    return "MJ1" + mode + b64u(data);
+  }
+  async function unpack(code) {
+    code = String(code).replace(/\s+/g, "");
+    if (!code.startsWith("MJ1")) throw new Error("format");
+    let data = unb64u(code.slice(4));
+    if (code[3] === "z") {
+      if (typeof DecompressionStream !== "function") throw new Error("decompress");
+      data = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+    }
+    return JSON.parse(dec.decode(data));
+  }
+  function drawQR(canvas, text) {
+    try {
+      const q = qrcode(0, "L"); q.addData(text, "Byte"); q.make();
+      const n = q.getModuleCount(), sc = Math.max(2, Math.floor(1000 / (n + 8)));
+      canvas.width = canvas.height = (n + 8) * sc;
+      const c = canvas.getContext("2d"); c.fillStyle = "#fff"; c.fillRect(0, 0, canvas.width, canvas.height); c.fillStyle = "#000";
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) c.fillRect((x + 4) * sc, (y + 4) * sc, sc, sc);
+      canvas.style.display = "block";
+    } catch { canvas.style.display = "none"; }
+  }
+  const newPC = () => new RTCPeerConnection({ iceServers: $("#stun").checked ? [{ urls: ["stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:3478"] }] : [] });
+  function waitIce(pc, ms = 4000) {
+    return new Promise(res => {
+      if (pc.iceGatheringState === "complete") return res();
+      const done = () => { clearTimeout(t); pc.removeEventListener("icegatheringstatechange", chk); res(); };
+      const chk = () => { if (pc.iceGatheringState === "complete") done(); };
+      const t = setTimeout(done, ms);
+      pc.addEventListener("icegatheringstatechange", chk);
+    });
+  }
+  function wirePC(pc) {
+    pc.onconnectionstatechange = () => {
+      if (!SY || SY.pc !== pc || SY.done) return;
+      if (pc.connectionState === "connecting") setSync("Connexion en cours…");
+      if (pc.connectionState === "failed") setSync("La connexion a échoué. Mets les deux appareils sur le même Wi-Fi, ou coche la case « Wi-Fi différents » sur les deux, puis recommence.", "err");
+    };
+  }
+  function wireDC(dc) {
+    dc.onopen = async () => {
+      if (!SY || !SY.W) return;
+      setSync("Connecté. Échange des pages…");
+      SY.W.pages.forEach(p => p.s = true);
+      const r = await sealState(SY.W);
+      const s = JSON.stringify({ t: "rec", id: SY.W.id, iv: r.iv, ct: r.ct }), uid = Math.random().toString(36).slice(2), N = 12000;
+      const n = Math.ceil(s.length / N) || 1;
+      for (let i = 0; i < n; i++) dc.send(JSON.stringify({ m: uid, i, n, d: s.slice(i * N, (i + 1) * N) }));
+    };
+    dc.onmessage = e => {
+      if (!SY) return;
+      let c; try { c = JSON.parse(e.data); } catch { return; }
+      const b = SY.buf[c.m] || (SY.buf[c.m] = []);
+      b[c.i] = c.d;
+      if (b.filter(x => x !== undefined).length === c.n) {
+        delete SY.buf[c.m];
+        let msg; try { msg = JSON.parse(b.join("")); } catch { return; }
+        if (msg.t === "rec") onRec(msg);
+      }
+    };
+    dc.onclose = () => { if (SY && SY.dc === dc && !SY.done) setSync("La connexion s'est fermée avant la fin. Recommence.", "err"); };
+  }
+  function armTimeout(ms) {
+    const s = SY; clearTimeout(s.to);
+    s.to = setTimeout(() => { if (SY === s && !s.done) setSync("Toujours pas connecté. Vérifie que l'autre appareil a bien validé le code, et que vous êtes sur le même Wi-Fi.", "err"); }, ms);
+  }
+
+  $("#d-inviter").addEventListener("click", async () => {
+    resetDirect(); $("#d-offre").hidden = false; setSync("Préparation de l'invitation…");
+    try {
+      const pc = SY.pc = newPC(); wirePC(pc);
+      const dc = SY.dc = pc.createDataChannel("journal"); wireDC(dc);
+      await pc.setLocalDescription(await pc.createOffer());
+      await waitIce(pc);
+      const code = await pack({ t: "o", s: pc.localDescription.sdp });
+      $("#t-offre").value = code; drawQR($("#qr-offre"), code); setSync("");
+    } catch { setSync("Ce navigateur ne sait pas faire la connexion directe. Utilise l'onglet « Fichier ».", "err"); }
+  });
+  $("#d-connecter").addEventListener("click", async () => {
+    try {
+      const o = await unpack($("#t-rep").value);
+      if (o.t !== "a" || !SY.pc) throw new Error("type");
+      await SY.pc.setRemoteDescription({ type: "answer", sdp: o.s });
+      setSync("Connexion en cours…"); armTimeout(30000);
+    } catch (e) { setSync(e && e.message === "type" ? "Ce code n'est pas une réponse. Colle le code donné par l'autre appareil." : "Code de réponse illisible. Recopie-le en entier.", "err"); }
+  });
+  $("#d-recevoir").addEventListener("click", () => { resetDirect(); $("#d-reponse").hidden = false; });
+  $("#d-continuer").addEventListener("click", async () => {
+    try {
+      const o = await unpack($("#t-inv").value);
+      if (o.t !== "o") throw new Error("type");
+      $("#d-rep-code").hidden = true; setSync("Préparation de la réponse…");
+      if (SY.pc) { try { SY.pc.close(); } catch {} }
+      const pc = SY.pc = newPC(); wirePC(pc);
+      pc.ondatachannel = e => { SY.dc = e.channel; wireDC(e.channel); };
+      await pc.setRemoteDescription({ type: "offer", sdp: o.s });
+      await pc.setLocalDescription(await pc.createAnswer());
+      await waitIce(pc);
+      const code = await pack({ t: "a", s: pc.localDescription.sdp });
+      $("#t-repcode").value = code; drawQR($("#qr-rep"), code); $("#d-rep-code").hidden = false;
+      setSync("En attente du 1er appareil…"); armTimeout(120000);
+    } catch (e) { setSync(e && e.message === "type" ? "Ce code n'est pas une invitation. Colle le code donné par le 1er appareil." : "Code d'invitation illisible. Recopie-le en entier.", "err"); }
+  });
+  for (const [btn, src] of [["#c-offre", "#t-offre"], ["#c-rep", "#t-repcode"]]) {
+    $(btn).addEventListener("click", async e => {
+      try { await navigator.clipboard.writeText($(src).value); e.target.textContent = "Copié ✔"; }
+      catch { $(src).select(); e.target.textContent = "Sélectionné : copie-le"; }
+      setTimeout(() => e.target.textContent = "Copier le code", 2500);
+    });
+  }
+
+  /* --- scanner un QR code avec la caméra --- */
+  let scanStream = null, scanRaf = 0;
+  function stopScan() {
+    cancelAnimationFrame(scanRaf); $("#scan").classList.remove("actif");
+    if (scanStream) { scanStream.getTracks().forEach(t => t.stop()); scanStream = null; }
+  }
+  async function scan(cible) {
+    const v = $("#scan-video"); $("#scan-msg").textContent = "Place le QR code dans le carré.";
+    try {
+      scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+    } catch { setSync("Caméra non disponible. Colle le code à la place.", "err"); return; }
+    v.srcObject = scanStream; await v.play().catch(() => {});
+    $("#scan").classList.add("actif");
+    const cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true });
+    const tick = () => {
+      if (!scanStream) return;
+      if (v.videoWidth) {
+        const k = Math.min(1, 640 / v.videoWidth); cv.width = v.videoWidth * k; cv.height = v.videoHeight * k;
+        cx.drawImage(v, 0, 0, cv.width, cv.height);
+        const r = jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height);
+        if (r && r.data.startsWith("MJ1")) { $(cible).value = r.data; stopScan(); setSync("Code scanné ✔ — appuie sur le bouton pour continuer.", "ok"); return; }
+      }
+      scanRaf = requestAnimationFrame(tick);
+    };
+    tick();
+  }
+  $("#s-rep").addEventListener("click", () => scan("#t-rep"));
+  $("#s-inv").addEventListener("click", () => scan("#t-inv"));
+  $("#scan-annuler").addEventListener("click", stopScan);
+
+  /* ---------- écrans d'entrée ---------- */
+  $("#btn-aller-creer").addEventListener("click", () => { show("creer"); ["#in-prenom-c", "#in-code-c", "#in-code-c2"].forEach(x => $(x).value = ""); $("#in-prenom-c").focus(); });
+  $("#btn-aller-rejoindre").addEventListener("click", () => { show("rejoindre"); $("#in-prenom-r").value = ""; $("#in-code-r").value = ""; $("#in-prenom-r").focus(); });
+  document.querySelectorAll("[data-retour]").forEach(b => b.addEventListener("click", () => show("accueil")));
+  ["#in-code-r", "#in-code-c", "#in-code-c2"].forEach(sel => $(sel).addEventListener("input", e => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 6); }));
+
+  function busy(btn, on, txt) { btn.disabled = on; if (on) { btn.dataset.t = btn.textContent; btn.textContent = txt; } else btn.textContent = btn.dataset.t || btn.textContent; }
+
+  // codes trop faciles à deviner : 111111, 123456, 654321…
+  function codeFacile(c) {
+    if (/^(\d)\1{5}$/.test(c)) return true;
+    const d = [...c].map(Number);
+    return d.every((x, i) => i === 0 || x - d[i - 1] === 1) || d.every((x, i) => i === 0 || d[i - 1] - x === 1);
+  }
+  $("#btn-creer").addEventListener("click", async () => {
+    const err = $("#err-creer"), btn = $("#btn-creer");
+    const name = $("#in-prenom-c").value.trim(), code = $("#in-code-c").value, code2 = $("#in-code-c2").value;
+    err.textContent = "";
+    if (!normName(name)) { err.textContent = "Écris ton prénom."; return; }
+    if (code.length !== 6) { err.textContent = "Ton code doit faire 6 chiffres."; return; }
+    if (code !== code2) { err.textContent = "Les deux codes ne sont pas pareils."; return; }
+    if (codeFacile(code)) { err.textContent = "Code trop facile à deviner. Change-le."; return; }
+    if (!cryptoOk()) { err.textContent = "Ouvre l'app en https (GitHub Pages)."; return; }
+    busy(btn, true, "Création…");
+    try {
+      const d = await derive(name, code);
+      if (localStorage.getItem(storeKey(d.id))) { err.textContent = "Ce prénom avec ce code existe déjà. Choisis un autre code, ou rejoins ton journal."; return; }
+      const sess = { id: d.id, key: d.key, name, pages: [mkPage("")], cur: 0 };
+      await writeNow(sess);                                // le code est valable tout de suite
+      openBook(sess);
+    } catch (e) {
+      err.textContent = "Impossible d'enregistrer sur cet appareil.";
+    } finally { busy(btn, false); }
+  });
+
+  async function rejoindre() {
+    const err = $("#err-rejoindre"), btn = $("#btn-rejoindre");
+    const name = $("#in-prenom-r").value.trim(), code = $("#in-code-r").value;
+    err.textContent = "";
+    if (!normName(name) || code.length !== 6) { err.textContent = "Il faut ton prénom et un code à 6 chiffres."; return; }
+    if (!cryptoOk()) { err.textContent = "Ouvre l'app en https (GitHub Pages)."; return; }
+    busy(btn, true, "Ouverture…");
+    try {
+      const sess = await openJournal(name, code);
+      if (!sess) { err.textContent = "Aucun journal avec ce prénom et ce code sur cet appareil. Nouvel appareil ? Utilise « Relier un appareil » sur l'accueil."; return; }
+      openBook(sess);
+    } finally { busy(btn, false); }
+  }
+  $("#btn-rejoindre").addEventListener("click", rejoindre);
+  ["#in-prenom-r", "#in-code-r"].forEach(s => $(s).addEventListener("keydown", e => { if (e.key === "Enter") rejoindre(); }));
+  $("#in-code-c2").addEventListener("keydown", e => { if (e.key === "Enter") $("#btn-creer").click(); });
+
+  window.__mj = { mergePages, normPages, mkPage, touch };   // pour les tests
+  fit(true);
+  if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
+})();
+</script>
+</body>
+</html>
